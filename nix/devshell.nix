@@ -12,7 +12,7 @@
           rust-toolchain
           config.treefmt.build.wrapper
           config.hk-nix.package
-          pkgs.cargo-readme
+          config.packages.cargo-readme
           pkgs.deadnix
           pkgs.diffutils
           pkgs.git

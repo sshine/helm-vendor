@@ -17,7 +17,7 @@
 
       # Called by store path rather than via `cargo readme`, so the cargo-subcommand
       # argv has to be supplied by hand: without it clap only prints its usage.
-      readme = "${lib.getExe' pkgs.cargo-readme "cargo-readme"} readme --no-title --no-license --no-badges";
+      readme = "${lib.getExe' config.packages.cargo-readme "cargo-readme"} readme --no-title --no-license --no-badges";
     in
     {
       hk-nix.settings.hooks = {
