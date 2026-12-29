@@ -18,10 +18,10 @@
     }:
     let
       release = {
-        version = "0.6.0";
+        version = "0.7.0";
         hashes = {
-          "x86_64-linux" = "sha256-3PGh0WMIjElm4UK5FS2g+DXUeuTH4/ZFQ0d2XzjssEM=";
-          "aarch64-linux" = "sha256-0QA5PBR/6NHo9QFuU51WAP38KArT1iqpQkHZ/T4/SmE=";
+          "x86_64-linux" = "sha256-A1/fvaV/bWTQPN4QjvPMbY2EOz4T8Am8N9SFDDS7PGM=";
+          "aarch64-linux" = "sha256-yJbo+mgPlQg/YaOVM2dc3mqQrCv8LjOPpjlFRUirF/I=";
         };
       };
 
@@ -33,7 +33,7 @@
       tag = "v${release.version}";
 
       tarball = pkgs.fetchurl {
-        url = "https://git.shine.town/infra/helm-vendor/releases/download/${tag}/helm-vendor-${tag}-${triple.${system}}.tar.gz";
+        url = "https://github.com/sshine/helm-vendor/releases/download/${tag}/helm-vendor-${tag}-${triple.${system}}.tar.gz";
         hash = release.hashes.${system};
       };
     in
