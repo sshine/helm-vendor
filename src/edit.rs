@@ -53,6 +53,10 @@ pub fn insert(doc: &mut toml_edit::DocumentMut, name: &str, chart: &Chart) {
         ChartSource::Oci { oci } => {
             table.insert("oci", toml_edit::value(oci.as_str()));
         }
+        ChartSource::Git { git, path } => {
+            table.insert("git", toml_edit::value(git.as_str()));
+            table.insert("path", toml_edit::value(path.as_str()));
+        }
     }
     table.insert("chart", toml_edit::value(chart.chart.as_str()));
     table.insert("version", toml_edit::value(chart.version.as_str()));

@@ -10,6 +10,7 @@
 use std::path::Path;
 
 use crate::chart::{self, Chart, ChartSource};
+use crate::git;
 use crate::progress;
 
 #[derive(Debug, thiserror::Error)]
@@ -24,6 +25,8 @@ pub enum Error {
     OutOfSync { count: usize, names: String },
     #[error("failed to vendor: {names}")]
     Failed { names: String },
+    #[error(transparent)]
+    Git(#[from] git::Error),
 }
 
 /// How a chart's vendored directory compares to its pinned upstream version.
@@ -175,6 +178,10 @@ fn pull(name: &str, chart: &Chart, dir: &Path) -> Result<(), Error> {
             &chart.version,
             oci,
         ]),
+        ChartSource::Git { git, path } => {
+            git::copy_chart(git, path, &chart.version, Path::new(dir), name)?;
+            return Ok(());
+        }
     };
 
     let output = cmd.output()?;

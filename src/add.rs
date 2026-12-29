@@ -43,9 +43,10 @@ pub fn run(
     name: &str,
     url: &str,
     version: Option<&str>,
+    path: Option<&str>,
     no_fetch: bool,
 ) -> Result<(), Error> {
-    let requested = source_from_url(url);
+    let requested = source_from_url(url, path);
 
     // An existing entry turns this into an `update`: same source rewrites the
     // pinned version in place; a different source is a hard conflict.
@@ -125,10 +126,20 @@ pub fn run(
     Ok(())
 }
 
-fn source_from_url(url: &str) -> ChartSource {
+fn source_from_url(url: &str, path: Option<&str>) -> ChartSource {
     if url.starts_with("oci://") {
         ChartSource::Oci {
             oci: url.to_string(),
+        }
+    } else if let Some(path) = path {
+        ChartSource::Git {
+            git: url.to_string(),
+            path: path.to_string(),
+        }
+    } else if url.starts_with("git@") || url.ends_with(".git") {
+        ChartSource::Git {
+            git: url.to_string(),
+            path: ".".to_string(),
         }
     } else {
         ChartSource::Repo {
@@ -144,6 +155,11 @@ fn same_source(a: &ChartSource, b: &ChartSource) -> bool {
         (ChartSource::Repo { repo: x }, ChartSource::Repo { repo: y })
         | (ChartSource::Oci { oci: x }, ChartSource::Oci { oci: y }) => {
             x.trim_end_matches('/') == y.trim_end_matches('/')
+        }
+        (ChartSource::Git { git: x, path: px }, ChartSource::Git { git: y, path: py }) => {
+            x.trim_end_matches('/') == y.trim_end_matches('/')
+                && px.trim_start_matches("./").trim_end_matches('/')
+                    == py.trim_start_matches("./").trim_end_matches('/')
         }
         _ => false,
     }

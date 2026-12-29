@@ -17,6 +17,7 @@ pub enum Error {
 pub enum ChartSource {
     Repo { repo: String },
     Oci { oci: String },
+    Git { git: String, path: String },
 }
 
 impl ChartSource {
@@ -24,6 +25,7 @@ impl ChartSource {
         match self {
             ChartSource::Repo { repo } => repo.as_str(),
             ChartSource::Oci { oci } => oci.as_str(),
+            ChartSource::Git { git, .. } => git.as_str(),
         }
     }
 }
@@ -76,6 +78,8 @@ pub fn charts_dir(config_path: &Path) -> PathBuf {
 struct RawChart {
     repo: Option<String>,
     oci: Option<String>,
+    git: Option<String>,
+    path: Option<String>,
     chart: String,
     version: String,
 }
@@ -114,18 +118,40 @@ pub fn load(path: &Path) -> Result<ChartRegistry, Error> {
     let charts = raw
         .into_iter()
         .map(|(name, raw)| {
-            let source = match (raw.repo, raw.oci) {
-                (Some(repo), None) => ChartSource::Repo { repo },
-                (None, Some(oci)) => ChartSource::Oci { oci },
-                (Some(_), Some(_)) => {
-                    return Err(Error::Parse(format!(
-                        "chart '{name}' has both 'repo' and 'oci'; specify only one"
-                    )));
+            let source_count =
+                raw.repo.is_some() as u8 + raw.oci.is_some() as u8 + raw.git.is_some() as u8;
+            let source = match (raw.repo, raw.oci, raw.git) {
+                (Some(repo), None, None) => {
+                    if raw.path.is_some() {
+                        return Err(Error::Parse(format!(
+                            "chart '{name}' has 'path' without 'git'"
+                        )));
+                    }
+                    ChartSource::Repo { repo }
                 }
-                (None, None) => {
-                    return Err(Error::Parse(format!(
-                        "chart '{name}' has neither 'repo' nor 'oci'"
-                    )));
+                (None, Some(oci), None) => {
+                    if raw.path.is_some() {
+                        return Err(Error::Parse(format!(
+                            "chart '{name}' has 'path' without 'git'"
+                        )));
+                    }
+                    ChartSource::Oci { oci }
+                }
+                (None, None, Some(git)) => {
+                    let path = raw.path.ok_or_else(|| {
+                        Error::Parse(format!("chart '{name}' has 'git' without 'path'"))
+                    })?;
+                    ChartSource::Git { git, path }
+                }
+                _ => {
+                    let message = if source_count == 0 {
+                        format!("chart '{name}' has none of 'repo', 'oci' or 'git'")
+                    } else {
+                        format!(
+                            "chart '{name}' has more than one of 'repo', 'oci' and 'git'; specify only one"
+                        )
+                    };
+                    return Err(Error::Parse(message));
                 }
             };
             Ok((

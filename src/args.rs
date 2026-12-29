@@ -28,11 +28,16 @@ pub enum Command {
         /// Chart name. Used as the charts.toml key and the directory name.
         name: String,
 
-        /// Source URL: an `https://` Helm repo or an `oci://` reference.
+        /// Source URL: an `https://` Helm repo, an `oci://` reference, or a
+        /// Git clone URL.
         url: String,
 
         /// Version to pin. Omit to resolve and pin the latest upstream version.
         version: Option<String>,
+
+        /// Subdirectory of a Git repository containing the chart.
+        #[arg(long)]
+        path: Option<String>,
 
         /// Record the chart without downloading it.
         #[arg(long)]

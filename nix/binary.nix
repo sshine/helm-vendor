@@ -63,6 +63,7 @@
                 lib.makeBinPath [
                   pkgs.kubernetes-helm
                   pkgs.diffutils
+                  pkgs.git
                 ]
               }
           '';

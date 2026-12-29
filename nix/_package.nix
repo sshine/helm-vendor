@@ -9,6 +9,7 @@
   makeWrapper,
   kubernetes-helm,
   diffutils,
+  git,
   ...
 }:
 rustPlatform.buildRustPackage {
@@ -37,6 +38,7 @@ rustPlatform.buildRustPackage {
         lib.makeBinPath [
           kubernetes-helm
           diffutils
+          git
         ]
       }
   '';

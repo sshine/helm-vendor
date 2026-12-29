@@ -1,12 +1,14 @@
 //! Upstream version resolution.
 //!
-//! Looks up the newest available version of a chart at its source. Two
+//! Looks up the newest available version of a chart at its source. Three
 //! source-specific paths exist:
 //!
 //! - `ChartSource::Repo` — fetch `{repo}/index.yaml` and pick the highest
 //!   non-prerelease SemVer in `entries[chart]`.
 //! - `ChartSource::Oci` — call the OCI distribution `tags/list` endpoint
 //!   (with the anonymous Bearer-token dance for ghcr.io et al.) and pick the
+//!   highest non-prerelease SemVer tag.
+//! - `ChartSource::Git` — list Git tags with `git ls-remote` and pick the
 //!   highest non-prerelease SemVer tag.
 
 use std::collections::HashMap;
@@ -15,6 +17,7 @@ use std::time::Duration;
 use serde::Deserialize;
 
 use crate::chart::{Chart, ChartSource};
+use crate::git;
 
 const USER_AGENT: &str = concat!("helm-vendor/", env!("CARGO_PKG_VERSION"));
 const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
@@ -33,6 +36,8 @@ pub enum Error {
     BadOci(String),
     #[error("invalid WWW-Authenticate header: {0}")]
     BadAuthChallenge(String),
+    #[error(transparent)]
+    Git(#[from] git::Error),
 }
 
 #[derive(Debug, Clone)]
@@ -48,6 +53,7 @@ pub fn latest_version(chart: &Chart) -> Result<Latest, Error> {
     match &chart.source {
         ChartSource::Repo { repo } => latest_from_repo(repo, &chart.chart),
         ChartSource::Oci { oci } => latest_from_oci(oci),
+        ChartSource::Git { git, .. } => Ok(git::latest_version(git)?),
     }
 }
 
@@ -319,7 +325,7 @@ fn pick_latest_from_tags(json: &str) -> Result<Latest, Error> {
 // Shared SemVer ranking
 // -------------------------------------------------------------------------
 
-fn pick_latest<'a, I: Iterator<Item = &'a str>>(versions: I) -> Latest {
+pub(crate) fn pick_latest<'a, I: Iterator<Item = &'a str>>(versions: I) -> Latest {
     let mut best: Option<(semver::Version, String)> = None;
     let mut saw_any = false;
     for raw in versions {

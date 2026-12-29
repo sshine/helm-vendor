@@ -66,6 +66,23 @@
 //! cert-manager  v1.20.1   v1.21.1 ↑  https://charts.jetstack.io/
 //! ```
 //!
+//! ### Charts in a Git repository
+//!
+//! Point `git` at a clone URL and `path` at the chart directory inside that
+//! repository. `version` selects the Git tag (an optional leading `v` is ignored),
+//! and `list --check` / `update` resolve the newest stable SemVer tag.
+//!
+//! ```toml
+//! [grit]
+//! git = "https://git.example.com/org/repo.git"
+//! path = "charts/grit"
+//! chart = "grit"
+//! version = "v0.1.44"
+//! ```
+//!
+//! The path is kept as a separate field rather than packed into the Git URL, so it
+//! stays readable and unambiguous.
+//!
 //! ### Removing a chart
 //!
 //! ```console
@@ -128,6 +145,7 @@ mod chart;
 mod color;
 mod completion;
 mod edit;
+mod git;
 mod list;
 mod progress;
 mod remove;
@@ -167,6 +185,7 @@ fn main() -> ExitCode {
         name,
         url,
         version,
+        path,
         no_fetch,
     } = &args.command
     {
@@ -180,6 +199,7 @@ fn main() -> ExitCode {
             name,
             url,
             version.as_deref(),
+            path.as_deref(),
             *no_fetch,
         ));
     }
